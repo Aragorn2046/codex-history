@@ -1,0 +1,16 @@
+{
+  "name": "codex-history",
+  "version": "0.2.0",
+  "description": "A scrollable activity timeline for the active Codex CLI session.",
+  "author": {
+    "name": "Aragorn2046"
+  },
+  "homepage": "https://github.com/Aragorn2046/codex-history",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Codex History",
+    "shortDescription": "A scrollable activity timeline for the active Codex CLI session.",
+    "category": "Productivity"
+  }
+}
