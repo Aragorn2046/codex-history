@@ -44,7 +44,6 @@ Open a read-only timeline beside the Codex CLI.
 F6 focuses the timeline, F9 toggles it, and Esc returns to Codex.
 Use arrows, Page Up/Down, j/k, or the mouse wheel to scroll.
 Use Left/Right or Tab to filter by event type. Home returns to the newest event.
-Set CODEX_DECK_MOTION=0 to disable the waiting animation.
 Noninteractive commands run directly in Codex.
 """
 

@@ -4,12 +4,33 @@ A scrollable activity timeline for the active Codex CLI session.
 
 Review recent activity without searching through command output. History keeps the current conversation in view.
 
+History now counts visible events and uses distinct markers for tool calls, questions, reviews and errors. The timeline stays still while you read.
+
+```text
+History                       7 events
+< All >  Filter ──────────────────────
+10:00:08  ◆ Turn completed
+10:00:07  ● Final answer
+10:00:05  › Files changed
+10:00:04  › File change
+10:00:03  › Command
+10:00:01  ◆ Turn started
+10:00:00  ● User message
+Up/Down Scroll  Esc Codex
+
+History                       2 events
+< Turns >  Filter ────────────────────
+10:00:08  ◆ Turn completed
+10:00:01  ◆ Turn started
+Up/Down Scroll  Esc Codex
+```
+
 ## Install the terminal tool
 
 Use Python 3.11 or later, modern tmux and a signed-in Codex CLI on macOS or Linux. Install with [pipx](https://pipx.pypa.io/) from the tagged source.
 
 ```sh
-pipx install git+https://github.com/Aragorn2046/codex-history.git@v0.2.0
+pipx install git+https://github.com/Aragorn2046/codex-history.git@v0.3.0
 codex-history --demo
 codex-history
 ```

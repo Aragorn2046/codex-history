@@ -27,6 +27,23 @@ INPUT_CSI = re.compile(rb"\x1b[\[O][0-?]*[ -/]*[@-~]")
 
 
 MOUSE_WHEEL = re.compile(rb"\x1b\[<(64|65);[0-9]+;[0-9]+M")
+EVENT_MARKS = {
+    "turn": ("◆", 81), "message": ("●", 114), "tool": ("›", 75),
+    "input": ("?", 221), "review": ("◇", 141), "error": ("!", 203),
+}
+
+
+def event_line(row, width, styled):
+    # Event labels and times have fixed ASCII forms, and each mark uses one cell.
+    clock = f"{row.time}  " if row.time and len(row.time) + 2 + len(row.label) <= width else ""
+    glyph, color = EVENT_MARKS[row.kind]
+    mark = f"{glyph} " if len(clock) + 2 + len(row.label) <= width else ""
+    if styled:
+        if clock:
+            clock = f"\x1b[38;5;245m{clock}\x1b[0m"
+        if mark:
+            mark = f"\x1b[38;5;{color}m{glyph}\x1b[0m "
+    return clock + mark + row.label[:width]
 
 
 class Keys:
@@ -127,32 +144,32 @@ class Sidebar:
                       "wheel-up": -3, "wheel-down": 3}.get(key, 0)
             self.offset = max(0, self.offset + amount)
 
-    def render(self, width, height, *, ready=True, motion="", styled=False):
+    def render(self, width, height, *, ready=True, styled=False):
         rows = self.visible()
         _, name = FILTERS[self.filter]
         capacity = max(0, height - 3)
-        self.offset = max(0, min(self.offset, len(rows) - max(1, capacity)))
-        header = "History"
-        marker = f"{self.offset + 1}/{len(rows)}" if rows and self.offset else ""
-        if marker and len(header) + len(marker) < width:
-            header = header.ljust(width - len(marker)) + marker
-        filters = f"< {name} >  Filter"
-        body = []
-        for row in rows[self.offset:self.offset + capacity]:
-            prefix = f"{row.time}  "
-            if row.time and len(prefix) + len(row.label) <= width:
-                body.append(prefix + row.label)
-            else:
-                body.append(row.label)
+        count = len(rows)
+        self.offset = max(0, min(self.offset, count - max(1, capacity)))
+        title = "History"[:width]
+        marker = f"{count} {'event' if count == 1 else 'events'}"
+        if self.offset:
+            marker = f"{self.offset + 1}/{count}"
+        header = f"\x1b[1;36m{title}\x1b[0m" if styled else title
+        if ready and len(title) + len(marker) < width:
+            header += " " * (width - len(title) - len(marker))
+            header += f"\x1b[38;5;81m{marker}\x1b[0m" if styled else marker
+        filters = f"< {name} >  Filter"[:width]
+        rule = " " + "─" * (width - len(filters) - 1) if width - len(filters) > 1 else ""
+        if styled:
+            filters = f"\x1b[38;5;81m{filters}\x1b[0m"
+            rule = f"\x1b[38;5;244m{rule}\x1b[0m" if rule else ""
+        body = [event_line(row, width, styled) for row in rows[self.offset:self.offset + capacity]]
         if not rows:
-            body.append("No matching events" if ready else motion + "Waiting for active thread")
+            body.append(("No matching events" if ready else "Waiting for active thread")[:width])
         hint = "Up/Down  Esc Codex" if width < 30 else "Up/Down Scroll  Esc Codex"
-        footer = [hint] if height >= 3 else []
-        lines = [header, filters, *body[:capacity], *([""] * max(0, capacity - len(body))), *footer]
-        lines = [line[:width] for line in lines[:height]]
-        if styled and lines:
-            lines[0] = f"\x1b[1;36m{lines[0]}\x1b[0m"
-        return lines
+        footer = [hint[:width]] if height >= 3 else []
+        return [header, filters + rule, *body[:capacity],
+                *([""] * max(0, capacity - len(body))), *footer][:height]
 
 
 def demo():
@@ -193,7 +210,6 @@ def run(tmux, main):
     fd = sys.stdin.fileno()
     saved = termios.tcgetattr(fd)
     next_poll = 0
-    animate = os.environ.get("CODEX_DECK_MOTION") != "0"
     try:
         tty.setraw(fd)
         # Enable SGR mouse reports and bracketed paste inside this pane only.
@@ -206,8 +222,7 @@ def run(tmux, main):
                 next_poll = time.monotonic() + 0.25
             size = os.get_terminal_size(sys.stdout.fileno())
             width, height = max(1, size.columns), max(1, size.lines)
-            motion = "|/-\\"[int(tick * 4) % 4] + " " if animate else ""
-            lines = side.render(width, height, ready=reader.ready, motion=motion, styled=True)
+            lines = side.render(width, height, ready=reader.ready, styled=True)
             if update := screen.draw(lines, width, height):
                 sys.stdout.write(update)
                 sys.stdout.flush()

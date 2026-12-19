@@ -2,6 +2,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import tomllib
 import unittest
@@ -11,7 +12,7 @@ import uuid
 from codex_history import __version__, launch
 from codex_history.events import Event, Timeline
 from codex_history.session import Reader, title_pin
-from codex_history.sidebar import Keys, Sidebar, _poll, demo
+from codex_history.sidebar import Keys, Screen, Sidebar, _poll, demo
 
 
 def entry(kind, **payload):
@@ -160,6 +161,34 @@ class EventTests(unittest.TestCase):
 
 
 class SidebarTests(unittest.TestCase):
+    def test_event_count_and_marks_match_the_filter_and_fit(self):
+        side = Sidebar()
+        side.update(1, (
+            Event(1, "10:00:00", "turn", "Turn started"),
+            Event(2, "10:00:01", "input", "Input needed"),
+            Event(3, "10:00:02", "error", "Session error"),
+        ))
+        frame = side.render(36, 7, styled=True)
+        self.assertIn("\x1b[38;5;81m3 events", frame[0])
+        self.assertIn("──", frame[1])
+        self.assertIn("\x1b[38;5;203m!\x1b[0m Session error", frame[2])
+        self.assertIn("\x1b[38;5;221m?\x1b[0m Input needed", frame[3])
+        for width in (1, 13, 23, 36):
+            styled = side.render(width, 7, styled=True)
+            plain = [re.sub(r"\x1b\[[0-9;]*m", "", line) for line in styled]
+            self.assertEqual(plain, side.render(width, 7))
+            self.assertTrue(all(len(line) <= width for line in plain))
+        side.key("next", 4)
+        self.assertIn("1 event", side.render(36, 7)[0])
+
+    def test_history_and_waiting_status_are_static(self):
+        side, screen = Sidebar(), Screen()
+        for ready, label in ((False, "Waiting for active thread"), (True, "No matching events")):
+            frame = side.render(36, 6, ready=ready, styled=True)
+            self.assertEqual(frame[2], label)
+            self.assertTrue(screen.draw(frame, 36, 6))
+            self.assertEqual(screen.draw(side.render(36, 6, ready=ready, styled=True), 36, 6), "")
+
     def test_scroll_and_filter_newest_first(self):
         sidebar = Sidebar()
         sidebar.update(1, tuple(Event(i, f"00:00:{i:02}", "turn" if i % 2 else "tool",

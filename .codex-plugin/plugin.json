@@ -1,7 +1,7 @@
 {
   "name": "codex-history",
-  "version": "0.2.0",
-  "description": "A scrollable activity timeline for the active Codex CLI session.",
+  "version": "0.3.0",
+  "description": "Build a timeline of the current conversation. The scrollable terminal view installs separately.",
   "author": {
     "name": "Aragorn2046"
   },
@@ -10,7 +10,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Codex History",
-    "shortDescription": "A scrollable activity timeline for the active Codex CLI session.",
+    "shortDescription": "Build a timeline of the current conversation. The scrollable terminal view installs separately.",
     "category": "Productivity"
   }
 }

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codex-history"
-version = "0.2.0"
+version = "0.3.0"
 description = "A terminal timeline for the active Codex thread"
 license = {text = "MIT"}
 requires-python = ">=3.11"
